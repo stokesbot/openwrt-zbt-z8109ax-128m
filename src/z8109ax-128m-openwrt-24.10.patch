@@ -1,0 +1,428 @@
+diff --git a/target/linux/mediatek/dts/mt7981b-zbtlink-zbt-z8109ax-128m.dts b/target/linux/mediatek/dts/mt7981b-zbtlink-zbt-z8109ax-128m.dts
+new file mode 100644
+index 0000000..ef2e2b0
+--- /dev/null
++++ b/target/linux/mediatek/dts/mt7981b-zbtlink-zbt-z8109ax-128m.dts
+@@ -0,0 +1,344 @@
++// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
++
++/dts-v1/;
++
++#include "mt7981.dtsi"
++
++/ {
++	model = "Zbtlink ZBT-Z8109AX (128M NAND)";
++	compatible = "zbtlink,zbt-z8109ax-128m", "mediatek,mt7981";
++
++	aliases {
++		serial0 = &uart0;
++		led-boot = &led_status;
++		led-failsafe = &led_status;
++		led-running = &led_status;
++		led-upgrade = &led_status;
++		label-mac-device = &gmac0;
++	};
++
++	chosen {
++		stdout-path = "serial0:115200n8";
++		bootargs = "earlycon=uart8250,mmio32,0x11002000 console=ttyS0,115200n8 loglevel=8";
++	};
++
++	/* vendor DTS: 256 MiB; U-Boot fixes the real size up anyway */
++	memory {
++		reg = <0 0x40000000 0 0x10000000>;
++	};
++
++	gpio-keys {
++		compatible = "gpio-keys";
++
++		button-reset {
++			label = "reset";
++			linux,code = <KEY_RESTART>;
++			gpios = <&pio 1 GPIO_ACTIVE_LOW>;
++		};
++	};
++
++	leds {
++		compatible = "gpio-leds";
++
++		led_status: led-net {
++			gpios = <&pio 11 GPIO_ACTIVE_LOW>;
++			color = <LED_COLOR_ID_BLUE>;
++			function = LED_FUNCTION_STATUS;
++		};
++
++		led-modem1 {
++			gpios = <&pio 8 GPIO_ACTIVE_LOW>;
++			color = <LED_COLOR_ID_BLUE>;
++			function = LED_FUNCTION_USB;
++			function-enumerator = <0>;
++		};
++
++		led-modem2 {
++			gpios = <&pio 13 GPIO_ACTIVE_LOW>;
++			color = <LED_COLOR_ID_BLUE>;
++			function = LED_FUNCTION_USB;
++			function-enumerator = <1>;
++		};
++
++		led-modem3 {
++			gpios = <&pio 9 GPIO_ACTIVE_LOW>;
++			color = <LED_COLOR_ID_BLUE>;
++			function = LED_FUNCTION_USB;
++			function-enumerator = <2>;
++		};
++
++		led-modem4 {
++			gpios = <&pio 10 GPIO_ACTIVE_LOW>;
++			color = <LED_COLOR_ID_BLUE>;
++			function = LED_FUNCTION_USB;
++			function-enumerator = <3>;
++		};
++	};
++
++	/* external hardware watchdog, must be toggled or the board resets */
++	watchdog {
++		compatible = "linux,wdt-gpio";
++		gpios = <&pio 2 GPIO_ACTIVE_HIGH>;
++		hw_algo = "toggle";
++		hw_margin_ms = <1000>;
++	};
++
++	gpio-export {
++		compatible = "gpio-export";
++		#size-cells = <0>;
++
++		modem1 {
++			gpio-export,name = "modem1";
++			gpio-export,output = <1>;
++			gpios = <&pio 4 GPIO_ACTIVE_HIGH>;
++		};
++
++		modem2 {
++			gpio-export,name = "modem2";
++			gpio-export,output = <1>;
++			gpios = <&pio 5 GPIO_ACTIVE_HIGH>;
++		};
++
++		modem3 {
++			gpio-export,name = "modem3";
++			gpio-export,output = <1>;
++			gpios = <&pio 0 GPIO_ACTIVE_HIGH>;
++		};
++
++		modem4 {
++			gpio-export,name = "modem4";
++			gpio-export,output = <1>;
++			gpios = <&pio 3 GPIO_ACTIVE_HIGH>;
++		};
++
++		sim1 {
++			gpio-export,name = "sim1";
++			gpio-export,output = <1>;
++			gpios = <&pio 6 GPIO_ACTIVE_HIGH>;
++		};
++
++		sim2 {
++			gpio-export,name = "sim2";
++			gpio-export,output = <1>;
++			gpios = <&pio 7 GPIO_ACTIVE_HIGH>;
++		};
++
++		sim3 {
++			gpio-export,name = "sim3";
++			gpio-export,output = <1>;
++			gpios = <&pio 12 GPIO_ACTIVE_HIGH>;
++		};
++
++		sim4 {
++			gpio-export,name = "sim4";
++			gpio-export,output = <1>;
++			gpios = <&pio 14 GPIO_ACTIVE_HIGH>;
++		};
++	};
++};
++
++&eth {
++	status = "okay";
++
++	gmac0: mac@0 {
++		/* LAN (MT7531 CPU port) */
++		compatible = "mediatek,eth-mac";
++		reg = <0>;
++		phy-mode = "2500base-x";
++
++		nvmem-cell-names = "mac-address";
++		nvmem-cells = <&macaddr_factory_4>;
++
++		fixed-link {
++			speed = <2500>;
++			full-duplex;
++			pause;
++		};
++	};
++
++	gmac1: mac@1 {
++		/* WAN (internal GbE PHY) */
++		compatible = "mediatek,eth-mac";
++		reg = <1>;
++		phy-mode = "gmii";
++		phy-handle = <&int_gbe_phy>;
++
++		nvmem-cell-names = "mac-address";
++		nvmem-cells = <&macaddr_factory_2a>;
++	};
++};
++
++&mdio_bus {
++	switch: switch@1f {
++		compatible = "mediatek,mt7531";
++		reg = <31>;
++		reset-gpios = <&pio 39 GPIO_ACTIVE_HIGH>;
++		interrupt-controller;
++		#interrupt-cells = <1>;
++		interrupt-parent = <&pio>;
++		interrupts = <38 IRQ_TYPE_LEVEL_HIGH>;
++	};
++};
++
++&spi0 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&spi0_flash_pins>;
++	status = "okay";
++
++	spi_nand@0 {
++		compatible = "spi-nand";
++		#address-cells = <1>;
++		#size-cells = <1>;
++		reg = <0>;
++
++		spi-max-frequency = <52000000>;
++		spi-tx-bus-width = <4>;
++		spi-rx-bus-width = <4>;
++
++		mediatek,nmbm;
++		mediatek,bmt-max-ratio = <1>;
++		mediatek,bmt-max-reserved-blocks = <64>;
++
++		partitions {
++			compatible = "fixed-partitions";
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			partition@0 {
++				label = "bl2";
++				reg = <0x0000000 0x0100000>;
++				read-only;
++			};
++
++			partition@100000 {
++				label = "u-boot-env";
++				reg = <0x100000 0x80000>;
++			};
++
++			partition@180000 {
++				label = "Factory";
++				reg = <0x180000 0x200000>;
++				read-only;
++
++				nvmem-layout {
++					compatible = "fixed-layout";
++					#address-cells = <1>;
++					#size-cells = <1>;
++
++					eeprom_factory: eeprom@0 {
++						reg = <0x0 0x1000>;
++					};
++
++					macaddr_factory_4: macaddr@4 {
++						reg = <0x4 0x6>;
++					};
++
++					macaddr_factory_2a: macaddr@2a {
++						reg = <0x2a 0x6>;
++					};
++				};
++			};
++
++			partition@380000 {
++				label = "FIP";
++				reg = <0x380000 0x200000>;
++				read-only;
++			};
++
++			partition@580000 {
++				label = "ubi";
++				/* same value as vendor DTS / OpenMPTCProuter (clipped to the NMBM size) */
++				reg = <0x580000 0x7e80000>;
++			};
++		};
++	};
++};
++
++&switch {
++	ports {
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		port@0 {
++			reg = <0>;
++			label = "lan1";
++		};
++
++		port@1 {
++			reg = <1>;
++			label = "lan2";
++		};
++
++		port@2 {
++			reg = <2>;
++			label = "lan3";
++		};
++
++		port@3 {
++			reg = <3>;
++			label = "lan4";
++		};
++
++		port@4 {
++			reg = <4>;
++			label = "lan5";
++		};
++
++		port@6 {
++			reg = <6>;
++			label = "cpu";
++			ethernet = <&gmac0>;
++			phy-mode = "2500base-x";
++
++			fixed-link {
++				speed = <2500>;
++				full-duplex;
++				pause;
++			};
++		};
++	};
++};
++
++&pio {
++	spi0_flash_pins: spi0-pins {
++		mux {
++			function = "spi";
++			groups = "spi0", "spi0_wp_hold";
++		};
++
++		conf-pu {
++			pins = "SPI0_CS", "SPI0_HOLD", "SPI0_WP";
++			drive-strength = <8>;
++			bias-pull-up = <103>;
++		};
++
++		conf-pd {
++			pins = "SPI0_CLK", "SPI0_MOSI", "SPI0_MISO";
++			drive-strength = <8>;
++			bias-pull-down = <103>;
++		};
++	};
++};
++
++&uart0 {
++	status = "okay";
++};
++
++&watchdog {
++	status = "okay";
++};
++
++&usb_phy {
++	status = "okay";
++};
++
++&xhci {
++	status = "okay";
++};
++
++&wifi {
++	status = "okay";
++
++	nvmem-cells = <&eeprom_factory>;
++	nvmem-cell-names = "eeprom";
++};
+diff --git a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+index 8998641..8cb15da 100644
+--- a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
++++ b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+@@ -64,6 +64,7 @@ mediatek_setup_interfaces()
+ 	asus,tuf-ax4200q|\
+ 	asus,tuf-ax6000|\
+ 	glinet,gl-mt6000|\
++	zbtlink,zbt-z8109ax-128m|\
+ 	tplink,tl-xdr4288|\
+ 	tplink,tl-xdr6088|\
+ 	tplink,tl-xtr8488)
+diff --git a/target/linux/mediatek/filogic/base-files/etc/board.d/03_gpio_switches b/target/linux/mediatek/filogic/base-files/etc/board.d/03_gpio_switches
+index e2fe814..633bdd7 100644
+--- a/target/linux/mediatek/filogic/base-files/etc/board.d/03_gpio_switches
++++ b/target/linux/mediatek/filogic/base-files/etc/board.d/03_gpio_switches
+@@ -16,6 +16,16 @@ zbtlink,zbt-z8102ax-v2)
+ 	ucidef_add_gpio_switch "sim1" "SIM 1" "sim1" "1"
+ 	ucidef_add_gpio_switch "sim2" "SIM 2" "sim2" "1"
+ 	;;
++zbtlink,zbt-z8109ax-128m)
++	ucidef_add_gpio_switch "modem1" "Power modem 1" "modem1" "1"
++	ucidef_add_gpio_switch "modem2" "Power modem 2" "modem2" "1"
++	ucidef_add_gpio_switch "modem3" "Power modem 3" "modem3" "1"
++	ucidef_add_gpio_switch "modem4" "Power modem 4" "modem4" "1"
++	ucidef_add_gpio_switch "sim1" "SIM 1" "sim1" "1"
++	ucidef_add_gpio_switch "sim2" "SIM 2" "sim2" "1"
++	ucidef_add_gpio_switch "sim3" "SIM 3" "sim3" "1"
++	ucidef_add_gpio_switch "sim4" "SIM 4" "sim4" "1"
++	;;
+ esac
+ 
+ board_config_flush
+diff --git a/target/linux/mediatek/filogic/base-files/etc/hotplug.d/ieee80211/11_fix_wifi_mac b/target/linux/mediatek/filogic/base-files/etc/hotplug.d/ieee80211/11_fix_wifi_mac
+index aa70cfc..5dc0f7e 100644
+--- a/target/linux/mediatek/filogic/base-files/etc/hotplug.d/ieee80211/11_fix_wifi_mac
++++ b/target/linux/mediatek/filogic/base-files/etc/hotplug.d/ieee80211/11_fix_wifi_mac
+@@ -198,6 +198,7 @@ case "$board" in
+ 	zbtlink,zbt-z8102ax|\
+ 	zbtlink,zbt-z8102ax-v2|\
+ 	zbtlink,zbt-z8103ax|\
++	zbtlink,zbt-z8109ax-128m|\
+ 	zyxel,ex5601-t0-stock|\
+ 	zyxel,ex5601-t0-ubootmod)
+ 		addr=$(mtd_get_mac_binary "Factory" 0x4)
+diff --git a/target/linux/mediatek/image/filogic.mk b/target/linux/mediatek/image/filogic.mk
+index b7f8ffd..8563ba2 100644
+--- a/target/linux/mediatek/image/filogic.mk
++++ b/target/linux/mediatek/image/filogic.mk
+@@ -2151,6 +2151,28 @@ define Device/zbtlink_zbt-z8103ax
+ endef
+ TARGET_DEVICES += zbtlink_zbt-z8103ax
+ 
++define Device/zbtlink_zbt-z8109ax-128m
++  DEVICE_VENDOR := Zbtlink
++  DEVICE_MODEL := ZBT-Z8109AX
++  DEVICE_VARIANT := 128M NAND
++  DEVICE_DTS := mt7981b-zbtlink-zbt-z8109ax-128m
++  SUPPORTED_DEVICES += zbtlink,z8109ax z8109ax-128m
++  DEVICE_DTS_DIR := ../dts
++  DEVICE_PACKAGES := kmod-mt7915e kmod-mt7981-firmware mt7981-wo-firmware \
++	kmod-usb3 kmod-usb-net-qmi-wwan kmod-usb-net-cdc-mbim kmod-usb-net-cdc-ncm \
++	kmod-usb-net-cdc-ether kmod-usb-net-rndis kmod-usb-serial-option \
++	kmod-usb-serial-qualcomm kmod-usb-acm usb-modeswitch
++  KERNEL_IN_UBI := 1
++  UBINIZE_OPTS := -E 5
++  BLOCKSIZE := 128k
++  PAGESIZE := 2048
++  IMAGE_SIZE := 110592k
++  IMAGES += factory.bin
++  IMAGE/factory.bin := append-ubi | check-size $$(IMAGE_SIZE)
++  IMAGE/sysupgrade.bin := sysupgrade-tar | append-metadata
++endef
++TARGET_DEVICES += zbtlink_zbt-z8109ax-128m
++
+ define Device/zyxel_ex5601-t0-stock
+   DEVICE_VENDOR := Zyxel
+   DEVICE_MODEL := EX5601-T0
